@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TWKP Build Guide</title>
+<style>
+        :root {
+            --primary-color: #007bff;
+            --primary-hover: #0056b3;
+            --bg-color: #f4f7f9;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --code-bg: #282c34;
+            --code-text: #abb2bf;
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex; justify-content: center; align-items: flex-start;
+            min-height: 100vh; padding: 40px 20px 100px; box-sizing: border-box;
+        }
+        ::highlight(search-results) { background-color: #ffeb3b; color: #000; font-weight: bold; }
+
+        .sidebar {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            width: 90%; max-width: 600px; height: 60px;
+            display: flex; justify-content: space-around; align-items: center;
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); z-index: 999; transition: all 0.3s ease;
+        }
+        .sidebar.scrolled { background: rgba(255, 255, 255, 0.75); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1); }
+        .sidebar a {
+            display: flex; justify-content: center; align-items: center;
+            padding: 8px 12px; color: #333; text-decoration: none;
+            font-size: 14px; font-weight: 500; border-radius: 12px; transition: all 0.2s ease; cursor: pointer;
+        }
+        .sidebar a:hover { background: rgba(0, 0, 0, 0.08); color: #000; transform: scale(1.05); }
+        .sidebar a.active { background: #0f172a; color: #ffffff; transform: scale(1.05); }
+        .search-icon { cursor: pointer; font-size: 18px; padding: 8px; border-radius: 12px; transition: all 0.2s ease; }
+        .search-icon:hover { background: rgba(0, 0, 0, 0.08); }
+        .search-input {
+            width: 0; padding: 0; border: none; outline: none;
+            background: rgba(0, 0, 0, 0.05); border-radius: 12px;
+            font-size: 14px; color: #333; transition: all 0.3s ease; opacity: 0;
+        }
+        .search-input.active { width: 120px; padding: 8px 12px; opacity: 1; margin-right: 5px; }
+        .clear-btn { cursor: pointer; font-size: 16px; padding: 4px 8px; border-radius: 12px; transition: all 0.2s ease; display: none; color: #666; }
+        .clear-btn:hover { background: rgba(0, 0, 0, 0.08); color: #000; }
+        .clear-btn.visible { display: block; }
+
+        @media (prefers-color-scheme: dark) {
+            body { background: #0b1120; color: #eef2ff; }
+            .btn { background: #2d3a5e; }
+            .btn:hover { background: #4a5c82; }
+            .sidebar { background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(255, 255, 255, 0.15); }
+            .sidebar.scrolled { background: rgba(30, 41, 59, 0.85); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); }
+            .sidebar a { color: #cbd5e1; }
+            .sidebar a:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+            .sidebar a.active { background: #eef2ff; color: #0b1120; }
+            .search-icon:hover { background: rgba(255, 255, 255, 0.15); }
+            .search-input { background: rgba(255, 255, 255, 0.1); color: #fff; }
+            .clear-btn { color: #94a3b8; }
+            .clear-btn:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+            .page { background: #111a2e; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+        }
+
+        .page {
+            background: var(--card-bg); padding: 2.5rem; border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.05); text-align: center;
+            width: 100%; max-width: 600px; display: none;
+            animation: fadeIn 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .page.active { display: block; }
+        h1 { margin-top: 0; font-size: 24px; margin-bottom: 8px; }
+        p { color: var(--text-muted); margin-bottom: 24px; font-size: 15px; }
+        .btn {
+            padding: 12px 24px; font-size: 15px; font-weight: 500;
+            background-color: var(--primary-color); color: white; border: none;
+            border-radius: 8px; cursor: pointer; transition: all 0.2s; margin: 8px;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .btn:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+        .btn-back { background-color: #e2e8f0; color: #4a5568; margin-top: 24px; }
+        .btn-back:hover { background-color: #cbd5e0; transform: none; }
+        .command-box {
+            position: relative; background-color: var(--code-bg); color: var(--code-text);
+            padding: 16px 50px 16px 20px; border-radius: 10px; overflow: visible;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 13.5px; text-align: left; margin: 16px 0;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2); line-height: 1.6;
+        }
+        .command-box code { display: block; white-space: pre; word-wrap: break-word; word-break: break-all; padding: 16px 50px 16px 20px; overflow-x: auto; }
+        .copy-btn {
+            position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,0.1);
+            border: none; color: var(--code-text); cursor: pointer; padding: 6px;
+            border-radius: 6px; transition: all 0.2s; display: flex; align-items: center; justify-content: center;
+        }
+        .copy-btn:hover { background-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+        .copy-btn.success { color: #98c379; background-color: rgba(152, 195, 121, 0.15); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<!-- Search and navigation area -->
+<nav class="sidebar" id="sidebar">
+      <div class="search-icon" onclick="toggleSearch()">🔍</div>
+      <input type="text" id="search-input" class="search-input" placeholder="搜索当前页..." oninput="debouncedSearch()">
+      <div class="clear-btn" id="clear-btn" onclick="clearSearch()">✕
+</div>
+        <a href="/">首页</a>
+        <a href="/msg/">公告</a>
+        <a href="/install/">安装</a>
+        <a href="/build/">构建</a>  
+        <a href="/devices/">设备</a> 
+</nav>
+
+<button id="langSwitch">CN</button>
+
+<!-- Homepage area -->
+<div id="page-home" class="page active">
+        <h1>TWKP Build Guide</h1>
+        <h3>Beta Version</h3>
+        <p>Choose Compile Target</p>
+        <div>
+            <button class="btn" onclick="switchPage('page-env-gauguin')">Compile-gauguin-Kernel(LineageOS24)</button>
+            <button class="btn" onclick="switchPage('page-env-t6xsus')">Compile-OnePlusTubro6X-SuSFS-BranchKernel(ColorOS16)</button>
+            <button class="btn" onclick="switchPage('page-env-t6x')">Compile-OnePlusTubro6X-Normal-BranchKernel(ColorOS16)</button>
+        </div>
+</div>
+
+<!-- gauguin-env page -->
+<div id="page-env-gauguin" class="page">
+        <h1>Page unavailable now</h1>
+        <p>because TWKP is stop update for gauguin kernel now So we dont have build guide for you</p>
+        <button class="btn btn-back" onclick="switchPage('page-home')">Back Home</button>
+</div>
+
+<!-- turbo6x-susfs-env page -->
+<div id="page-env-t6xsus" class="page">
+        <h1>Get ready for env</h1>
+        <p>Please confirm your system version is Ubuntu24.04-26.04 and get build deps</p>
+        <div class="auto-command" data-command="sudo apt update &amp;&amp; sudo apt upgrade -y"></div>
+        <div class="auto-command" data-command="sudo apt install -y libssl-dev libelf-dev libdw-dev build-essential dwarves gcc-aarch64-linux-gnu linux-tools-common"></div>
+        <button class="btn" onclick="switchPage('page-kernel-t6xsus')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+</div>
+
+<!-- turbo6x-normal-env page -->
+<div id="page-env-t6x" class="page">
+        <h1>Get ready for env</h1>
+        <p>Please confirm your system version is Ubuntu24.04-26.04 and get build deps</p>
+        <div class="auto-command" data-command="sudo apt update &amp;&amp; sudo apt upgrade -y"></div>
+        <div class="auto-command" data-command="sudo apt install -y libssl-dev libelf-dev libdw-dev build-essential dwarves gcc-aarch64-linux-gnu linux-tools-common"></div>
+        <button class="btn" onclick="switchPage('page-kernel-t6x')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+</div>
+
+<!-- turbo6x-susfs-kernel page -->
+<div id="page-kernel-t6xsus" class="page">
+        <h1>Clone kernel src and put it in the right place</h1>
+        <p>Please clone kernel src to the local dir</p>
+        <div class="auto-command" data-command="git clone https://github.com/liuweien339-sys/android_kernel_oneplus_mt6878.git --depth=1 -b oneplus/mt6878_b_16.0_turbo_6x mt6878"></div>
+        <div class="auto-command" data-command="git clone https://github.com/OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_mt6878 --depth=1 -b oneplus/mt6878_b_16.0_turbo_6x modules"></div>
+        <p>Put it in the right place</p>
+        <div class="auto-command" data-command="cp -r ~/modules/vendor ~/"></div>
+        <div class="auto-command" data-command="cp -r ~/modules/kernel ~/"></div>
+        <button class="btn" onclick="switchPage('page-clang-t6xsus')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-env-t6xsus')">Previous steps</button>
+</div>
+    
+<!-- turbo6x-normal-kernel page -->
+    <div id="page-kernel-t6x" class="page">
+        <h1>Clone kernel src and put it in the right place</h1>
+        <p>Please clone kernel src to the local dir</p>
+        <div class="auto-command" data-command="git clone https://github.com/TheWeienKernelProject/android_WeienKernel_oneplus_mt6878.git --depth=1 -b oneplus/mt6878_b_16.0_turbo_6x mt6878"></div>
+        <div class="auto-command" data-command="git clone https://github.com/TheWeienKernelProject/android_WeienKernel_modules_and_devicetree_oneplus_mt6878 --depth=1 -b oneplus/mt6878_b_16.0_turbo_6x modules"></div>
+        <p>Put it in the right place</p>
+        <div class="auto-command" data-command="cp -r ~/modules/vendor ~/"></div>
+        <div class="auto-command" data-command="cp -r ~/modules/kernel ~/"></div>
+        <button class="btn" onclick="switchPage('page-clang-t6x')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-env-t6x')">Previous steps</button>
+</div>
+
+<!-- turbo6x-susfs-clang page -->
+<div id="page-clang-t6xsus" class="page">
+       <h1>Download clang toolchain and unzip</h1>
+       <p>Please download clang toolchain</p>
+       <div class="auto-command" data-command="curl -LO https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android14-qpr3-release/clang-r487747c.tar.gz"></div>
+       <p>make a dir for unzip clang toolchain</p>
+       <div class="auto-command" data-command="mkdir -p toolchains/clang-r487747c"></div>
+       <p>Unzip clang to The folder created in the previous step</p>
+       <div class="auto-command" data-command="tar -xf clang-r487747c.tar.gz -C toolchains/clang-r487747c"></div>
+       <button class="btn" onclick="switchPage('page-features-t6xsus')">Next</button>
+       <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+       <button class="btn" onclick="switchPage('page-kernel-t6xsus')">Previous steps</button>
+</div>
+
+<!-- turbo6x-normal-clang page -->
+<div id="page-clang-t6x" class="page">
+       <h1>Download clang toolchain and unzip</h1>
+       <p>Please download clang toolchain</p>
+       <div class="auto-command" data-command="curl -LO https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android14-qpr3-release/clang-r487747c.tar.gz"></div>
+       <p>make a dir for unzip clang toolchain</p>
+       <div class="auto-command" data-command="mkdir -p toolchains/clang-r487747c"></div>
+       <p>Unzip clang to The folder created in the previous step</p>
+       <div class="auto-command" data-command="tar -xf clang-r487747c.tar.gz -C toolchains/clang-r487747c"></div>
+       <button class="btn" onclick="switchPage('page-features-t6x')">Next</button>
+       <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+       <button class="btn" onclick="switchPage('page-kernel-t6x')">Previous steps</button>
+</div>
+
+<!-- turbo6x-SuS-features page -->
+<div id="page-features-t6xsus" class="page">
+        <h1>Include features</h1>
+        <h3>First goto kernel src dir</h3>
+        <div class="auto-command" data-command="cd mt6878"></div>
+        <h3>include BakaSU</h3>
+        <div class="auto-command" data-command="curl -LSs https://raw.githubusercontent.com/Baka-SU/BakaSU/main/kernel/setup.sh | bash -s main"></div> 
+        <h3>next include DroidSpaces</h3>
+        <p>download DroidSpaces KABI patch</p>
+        <div class="auto-command" data-command="curl -Lo ds.patch https://raw.githubusercontent.com/ravindu644/Droidspaces-OSS/refs/heads/main/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch"></div>
+        <p>include KABI patch</p>
+        <div class="auto-command" data-command="patch -p1 < ds.patch"></div>
+        <h3>next include SuSFS</h3>
+        <p>First clone susfs src</p>
+        <div class="auto-command" data-command="git clone https://gitlab.com/simonpunk/susfs4ksu.git -b gki-android14-6.1 --depth=1 susfs"></div>
+        <p>next goto susfs dir</p>
+        <div class="auto-command" data-command="cd ~/susfs"></div>
+        <p>copy file and patch to right place</p>
+        <div class="auto-command" data-command="cp kernel_patches/50_add_susfs_in_gki-android14-6.1.patch ~/mt6878"></div>
+        <div class="auto-command" data-command="cp kernel_patches/fs/* ~/mt6878/fs"></div>
+        <div class="auto-command" data-command="cp kernel_patches/include/linux/* ~/mt6878/include/linux/"></div>
+        <p>back to kernel src dir</p>
+        <div class="auto-command" data-command="cd ~/mt6878"></div>
+        <p>next use susfs patch</p>
+        <div class="auto-command" data-command="patch -p1 < 50_add_susfs_in_gki-android14-6.1.patch"></div>
+        <h3>include BBG</h3>
+        <p>First add BBG to CONFIG_LSM</p>
+        <div class="auto-command" data-command="sed -i '/^config LSM$/,/^help$/{ /^[[:space:]]*default/ { /baseband_guard/! s/selinux/selinux,baseband_guard/ } }' security/Kconfig"></div>
+        <p>include BBG</p>
+        <div class="auto-command" data-command="wget -O- https://github.com/vc-teahouse/Baseband-guard/raw/main/setup.sh | bash"></div>
+        <button class="btn" onclick="switchPage('page-path-t6xsus')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-clang-t6xsus')">Provious steps</button>
+</div>
+
+<!-- turbo6x-normal-features page-->
+<div id="page-features-t6x" class="page">
+        <h1>Include features</h1>
+        <h3>First goto kernel src dir</h3>
+        <div class="auto-command" data-command="cd mt6878"></div>
+        <h3>Next include DroidSpaces</h3>
+        <p>Download DroidSpaces KABI patch</p>
+        <div class="auto-command" data-command="curl -Lo ds.patch https://raw.githubusercontent.com/ravindu644/Droidspaces-OSS/refs/heads/main/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch"></div>
+        <p>Include KABI patch</p>
+        <div class="auto-command" data-command="patch -p1 < ds.patch"></div>
+        <h3>include BBG</h3>
+        <p>First add BBG to CONFIG_LSM</p>
+        <div class="auto-command" data-command="sed -i '/^config LSM$/,/^help$/{ /^[[:space:]]*default/ { /baseband_guard/! s/selinux/selinux,baseband_guard/ } }' security/Kconfig"></div>
+        <p>Includd BBG</p>
+        <div class="auto-command" data-command="wget -O- https://github.com/vc-teahouse/Baseband-guard/raw/main/setup.sh | bash"></div>
+        <button class="btn" onclick="switchPage('page-path-t6x')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-clang-t6x')">Previous steps</button>
+</div>
+
+<!-- turbo6x-SuS-path page -->
+<div id="page-path-t6xsus" class="page">
+        <h1>Set path</h1>
+        <h3>setting up some path and config</h3>
+        <div class="auto-command" data-command='
+        export PATH="~/toolchains/clang-r487747c/bin:$PATH
+        export ARCH=arm64
+        export SUBARCH=arm64
+        export LLVM=1
+        export LLVM_IAS=1
+        export CROSS_COMPILE=aarch64-linux-gnu-"'></div>
+        <button class="btn" onclick="switchPage('page-config-t6xsus')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-features-t6xsus')">Previous steps</button>
+</div>  
+
+<!-- turbo6x-normal-path page -->
+<div id="page-path-t6x" class="page">
+        <h1>Set path</h1>
+        <h3>setting up some path and config</h3>
+        <div class="auto-command" data-command='
+        export PATH="~/toolchains/clang-r487747c/bin:$PATH
+        export ARCH=arm64
+        export SUBARCH=arm64
+        export LLVM=1
+        export LLVM_IAS=1
+        export CROSS_COMPILE=aarch64-linux-gnu-"'></div>
+        <button class="btn" onclick="switchPage('page-config-t6x')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-features-t6x')">Previous steps</button>
+</div>  
+
+<!-- turbo6x-SuS-config page -->
+<div id="page-config-t6xsus" class="page">
+        <h1>make config</h1>
+        <h3>make config to compile</h3>
+        <div class="auto-command" data-command="make device_build_defconfig addon.config"></div>
+        <button class="btn" onclick="switchPage('page-build-t6xsus')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-path-t6xsus')">Previous steps</button>
+</div>
+
+<!-- turbo6x-normal-config page -->
+<div id="page-config-t6x" class="page">
+        <h1>make config</h1>
+        <h3>make config to compile</h3>
+        <div class="auto-command" data-command="make device_build_defconfig addon.config"></div>
+        <button class="btn" onclick="switchPage('page-build-t6x')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-path-t6x')">Previous steps</button>
+</div>
+
+<!-- turbo6x-SuS-build page -->
+<div id="page-build-t6xsus" class="page">
+        <h1>Compile kernel</h1>
+        <h3>use make command to compile kernel</h3>
+        <div class="auto-command" data-command="make -j$(nproc) Image 2>&1 | tee ~/build.log"></div>
+        <p>if you face any compile problem pleases goto kernel src repo and make issues</p>
+        <button class="btn" onclick="switchPage('page-ak3-t6xsus')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-config-t6xsus')">Previous steps</button>
+</div>
+
+<!-- turbo6x-normal-build page -->
+<div id="page-build-t6x" class="page">
+        <h1>Compile kernel</h1>
+        <h3>use make command to compile kernel</h3>
+        <div class="auto-command" data-command="make -j$(nproc) Image 2>&1 | tee ~/build.log"></div>
+        <p>if you face any compile problem pleases goto kernel src repo and make issues</p>
+        <button class="btn" onclick="switchPage('page-ak3-t6x')">Next</button>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-config-t6x')">Previous steps</button>
+</div>
+
+<!-- turbo6x-SuS-ak3 page -->
+<div id="page-ak3-t6xsus" class="page">
+        <h1>Make AnyKernel3</h1>
+        <p>First clond AnyKernel3 repo(you can clone my fork repo or ori author repo)</p>
+        <div class="auto-command" data-command="git clone https://github.com/liuweien339-sys/AnyKernel3.git ak3"></div>
+        <p>Package the results into AnyKernel3</p>
+        <div class="auto-command" data-command='
+        cp mt6878/arch/arm64/boot/Image ak3/
+        cp build.log ak3/
+        cd ak3 
+        zip -r9 ../"Kernel.zip" * -x .git'></div>
+        <p>Good Job! Build done you can flash Kernel.zip and enjoy!</p>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-build-t6xsus')">Previous steps</button>
+</div>
+
+<!-- turbo6x-normal-ak3 page -->
+<div id="page-ak3-t6x" class="page">
+<h1>Make AnyKernel3</h1>
+        <p>First clond AnyKernel3 repo(you can clone my fork repo or ori author repo)</p>
+        <div class="auto-command" data-command="git clone https://github.com/liuweien339-sys/AnyKernel3.git ak3"></div>
+        <p>Package the results into AnyKernel3</p>
+        <div class="auto-command" data-command='
+        cp mt6878/arch/arm64/boot/Image ak3/
+        cp build.log ak3/
+        cd ak3 
+        zip -r9 ../"Kernel.zip" * -x .git'></div>
+        <p>Good Job! Build done you can flash Kernel.zip and enjoy!</p>
+        <button class="btn" onclick="switchPage('page-home')">Back Home</button>
+        <button class="btn" onclick="switchPage('page-build-t6x')">Previous steps</button>
+</div>
+
+<script>
+     function navTo(pageId) {
+         switchPage(pageId);
+         document.querySelectorAll('.sidebar a').forEach(a =>
+             a.classList.toggle('active', a.dataset.page === pageId));
+         return false;
+}
+
+     function switchPage(pageId) {
+         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+         const target = document.getElementById(pageId);
+         if (target) {
+             target.classList.add('active');
+             if (window.CSS && CSS.highlights) CSS.highlights.delete('search-results');
+             window.scrollTo({ top: 0 });
+     }
+}
+
+     window.addEventListener('scroll', function () {
+         document.getElementById('sidebar').classList.toggle('scrolled', window.scrollY > 50);
+});
+
+     document.addEventListener('DOMContentLoaded', () => {
+         const copyIcon = '<svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+         const successIcon = '<svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+     document.querySelectorAll('.auto-command').forEach(el => {
+         const command = el.getAttribute('data-command');
+         el.outerHTML = '<div class="command-box"><code>' + command + '</code><button class="copy-btn" title="复制命令">' + copyIcon + '</button></div>';
+});
+
+     document.addEventListener('click', async (e) => {
+         const btn = e.target.closest('.copy-btn');
+         if (!btn) return;
+         try {
+             await navigator.clipboard.writeText(btn.previousElementSibling.innerText);
+             btn.classList.add('success');
+             btn.innerHTML = successIcon;
+             setTimeout(() => { btn.classList.remove('success'); btn.innerHTML = copyIcon; }, 2000);
+         } catch (err) {
+             console.error('复制失败', err);
+             alert('复制失败，请手动选中复制。');
+         }
+     });
+});
+     document.getElementById("langSwitch").addEventListener("click", function () {
+    const path = window.location.pathname;
+
+    if (path.startsWith("/build/en")) {
+      window.location.href = "/build";
+    } else {
+      window.location.href = "/build/en/";
+   }
+});
+
+let _searchTimer = null;
+        
+     function debouncedSearch() {
+         clearTimeout(_searchTimer);
+         _searchTimer = setTimeout(filterCards, 150);
+}
+
+     function filterCards() {
+         const keyword = document.getElementById('search-input').value.trim();
+         const clearBtn = document.getElementById('clear-btn');
+         clearBtn.classList.toggle('visible', keyword.length > 0);
+
+         if (window.CSS && CSS.highlights) CSS.highlights.delete('search-results');
+         if (!keyword) return;
+            const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const activePage = document.querySelector('.page.active') || document.body;
+            const walker = document.createTreeWalker(activePage, NodeFilter.SHOW_TEXT);
+            const ranges = [];
+
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                const tag = node.parentElement && node.parentElement.tagName.toLowerCase();
+                if (['script', 'style', 'input', 'textarea'].includes(tag)) continue;
+
+                const regex = new RegExp(escaped, 'gi');
+                let match;
+                while ((match = regex.exec(node.nodeValue)) !== null) {
+                    if (match[0].length === 0) { regex.lastIndex++; continue; }
+                    const range = new Range();
+                    range.setStart(node, match.index);
+                    range.setEnd(node, match.index + match[0].length);
+                    ranges.push(range);
+         }
+}
+
+                if (ranges.length > 0 && window.CSS && CSS.highlights) {
+                    CSS.highlights.set('search-results', new Highlight(...ranges));
+                    const rect = ranges[0].getBoundingClientRect();
+                    window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight / 2, behavior: 'smooth' });
+         }
+}
+
+     function toggleSearch() {
+         const searchInput = document.getElementById('search-input');
+         searchInput.classList.toggle('active');
+         if (searchInput.classList.contains('active')) {
+             searchInput.focus(); searchInput.value = ''; filterCards();
+         } else {
+             searchInput.blur(); clearSearch();
+       }
+}
+
+     function clearSearch() {
+         const searchInput = document.getElementById('search-input');
+         searchInput.value = '';
+         document.getElementById('clear-btn').classList.remove('visible');
+         if (window.CSS && CSS.highlights) CSS.highlights.delete('search-results');
+         searchInput.focus();
+}    
+</script>
+</body>
+</html>

@@ -123,6 +123,8 @@
         <a href="/devices/">设备</a> 
 </nav>
 
+<button id="langSwitch">EN</button>
+
 <!-- 主页部分 -->
 <div id="page-home" class="page active">
         <h1>TWKP构建指南</h1>
@@ -241,8 +243,6 @@
         <div class="auto-command" data-command="cp kernel_patches/include/linux/* ~/mt6878/include/linux/"></div>
         <p>回到内核源码根目录</p>
         <div class="auto-command" data-command="cd ~/mt6878"></div>
-        <p>由于内核源码是6.1.157不存在trace/hooks/blk.h所以需要删除一部分代码块</p>
-        <div class="auto-command" data-command="sed -i '642s/@@ -32,11 +32,21 @@/@@ -32,10 +32,20 @@/; 652d' 50_add_susfs_in_gki-android14-6.1.patch"></div>
         <p>最后应用susfs补丁</p>
         <div class="auto-command" data-command="patch -p1 < 50_add_susfs_in_gki-android14-6.1.patch"></div>
         <h3>最后引入BBG</h3>
@@ -425,6 +425,16 @@
              alert('复制失败，请手动选中复制。');
          }
      });
+});
+
+    document.getElementById("langSwitch").addEventListener("click", function () {
+    const path = window.location.pathname;
+
+    if (path.startsWith("/build/en")) {
+      window.location.href = "/build";
+    } else {
+      window.location.href = "/build/en/";
+   }
 });
 
 let _searchTimer = null;
